@@ -9,7 +9,7 @@ Checks:
   - config.yaml has no "custom:litellm" left,
   - every config slot with ``provider: litellm`` (model, fallback_providers, auxiliary.*, moa.*) resolves through
     ``resolve_runtime_provider`` to provider ``litellm`` with a key (the key is never printed),
-  - every context_length in the backed-up litellm ``custom_providers`` entry is now in ``model_overrides``.
+  - the plugin's live catalog (/model_group/info, this home's key) gives a context size for every slot model.
 
 Run it with ``hermes-runtime-python``: it imports hermes-agent.
 """
@@ -27,7 +27,6 @@ import yaml
 
 OLD = "custom:litellm"
 NEW = "litellm"
-BACKUP_GLOB = "config.yaml.bak-litellm-provider-*"
 
 Json = dict[str, "Json"] | list["Json"] | str | int | float | bool | None
 
@@ -68,21 +67,6 @@ def litellm_slots(node: Json, path: str = "") -> Iterator[Slot]:
             yield from litellm_slots(value, f"{path}[{i}]")
 
 
-def backed_up_context_lengths(home: Path) -> tuple[Path | None, dict[str, int]]:
-    """context_length values from the newest backup that still has a litellm custom_providers entry."""
-    for backup in sorted(home.glob(BACKUP_GLOB), reverse=True):
-        data = yaml.safe_load(backup.read_text()) or {}
-        for entry in data.get("custom_providers") or []:
-            if isinstance(entry, dict) and entry.get("name") == NEW:
-                models = entry.get("models") or {}
-                return backup, {
-                    str(m): spec["context_length"]
-                    for m, spec in models.items()
-                    if isinstance(spec, dict) and isinstance(spec.get("context_length"), int)
-                }
-    return None, {}
-
-
 def check_profile() -> Finding:
     from providers import get_provider_profile
 
@@ -105,20 +89,26 @@ def check_slot(slot: Slot) -> Finding:
     return Finding(ok, f"{slot.path} ({slot.model}): provider={provider} host={host} key={'yes' if has_key else 'NO'}")
 
 
-def check_overrides(home: Path, config: dict[str, Json]) -> list[Finding]:
-    backup, lengths = backed_up_context_lengths(home)
-    if backup is None:
-        return [Finding(True, "model_overrides: no backup with a litellm custom_providers entry; nothing to compare")]
-    section = ((config.get("model_overrides") or {}).get(NEW)) or {}
+def check_context(models: list[str], config: dict[str, Json]) -> list[Finding]:
+    """Each model's context size from the plugin's live catalog; a model_overrides pin is reported too."""
+    from providers import get_provider_profile
+
+    profile = get_provider_profile(NEW)
+    if profile is None:
+        return [Finding(False, "context: litellm profile missing")]
+    catalog = sys.modules[f"{type(profile).__module__}.catalog"]
+    groups = catalog.refresh()
+    if groups is None:
+        return [Finding(False, "context: /model_group/info failed for this home's key")]
+    pins = (config.get("model_overrides") or {}).get(NEW) or {}
     findings = []
-    for model, length in lengths.items():
-        current = (section.get(model) or {}).get("context_window") if isinstance(section, dict) else None
-        findings.append(
-            Finding(
-                current is not None,
-                f"model_overrides.{NEW}.{model}.context_window={current} (backup {backup.name}: {length})",
-            )
-        )
+    for model in sorted(set(models)):
+        group = groups.get(model)
+        size = group.max_input_tokens if group else None
+        pin = (pins.get(model) or {}).get("context_window") if isinstance(pins, dict) else None
+        note = f" (pinned {pin} in model_overrides)" if pin is not None else ""
+        shown = size if size is not None else "UNKNOWN to the plugin"
+        findings.append(Finding(size is not None, f"context {model}: {shown}{note}"))
     return findings
 
 
@@ -134,7 +124,7 @@ def check(home: Path) -> list[Finding]:
     slots = list(litellm_slots(config))
     findings.append(Finding(bool(slots), f"slots with provider {NEW}: {len(slots)}"))
     findings += [check_slot(slot) for slot in slots]
-    findings += check_overrides(home, config)
+    findings += check_context([slot.model for slot in slots], config)
     return findings
 
 

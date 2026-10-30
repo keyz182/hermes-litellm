@@ -113,6 +113,28 @@ def test_diff_touches_only_migrated_lines(tmp_path: Path) -> None:
         }, f"unexpected addition: {line!r}"
 
 
+def test_no_overrides_drops_context_lengths(tmp_path: Path) -> None:
+    m = mc.plan(_home(tmp_path, "crew") / "config.yaml", copy_overrides=False)
+    assert m.overrides_added == ()
+    assert dict(m.overrides_dropped) == {
+        "coder": 122880,
+        "reason": 196608,
+        "smart-routed": 32768,
+        "complex-routed": 32768,
+    }
+    data = yaml.safe_load(m.new_text)
+    assert "model_overrides" not in data
+    assert "custom_providers" not in data
+    assert "dropped context_length smart-routed=32768" in mc.summary(m)
+
+
+def test_cli_no_overrides_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    home = _home(tmp_path, "root")
+    assert mc.main([str(home), "--apply", "--no-overrides"]) == 0
+    assert "dropped context_length reason=196608" in capsys.readouterr().out
+    assert "model_overrides" not in yaml.safe_load((home / "config.yaml").read_text())
+
+
 def test_existing_override_is_kept(tmp_path: Path) -> None:
     home = _home(tmp_path, "crew")
     cfg = home / "config.yaml"

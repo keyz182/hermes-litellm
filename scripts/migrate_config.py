@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Move one Hermes home's config.yaml from the ``custom:litellm`` route to the ``litellm`` provider plugin.
 
-Usage: migrate_config.py HOME [--apply]
+Usage: migrate_config.py HOME [--apply] [--no-overrides]
   HOME is "root" (~/.hermes), a profile name under ~/.hermes/profiles/, or a directory path.
 
 Without --apply it prints a unified diff and changes nothing. With --apply it:
@@ -9,7 +9,8 @@ Without --apply it prints a unified diff and changes nothing. With --apply it:
      taken; never overwrites a backup),
   2. renames every string value that is exactly "custom:litellm" to "litellm",
   3. copies each ``custom_providers`` litellm ``models.<m>.context_length`` to
-     ``model_overrides.litellm.<m>.context_window`` (an existing override is kept),
+     ``model_overrides.litellm.<m>.context_window`` (an existing override is kept). With --no-overrides the
+     values are dropped instead and the plugin's live catalog supplies the context size,
   4. deletes the litellm ``custom_providers`` entry (and the key when the list becomes empty),
   5. writes the file only if it did not change since it was read.
 
@@ -57,6 +58,7 @@ class Migration:
     renamed: tuple[str, ...]
     overrides_added: tuple[tuple[str, int], ...]
     overrides_kept: tuple[str, ...]
+    overrides_dropped: tuple[tuple[str, int], ...]
     entry_removed: bool
 
     @property
@@ -196,7 +198,7 @@ def _check_result(new_text: str) -> None:
         raise MigrationError("custom_providers still has a litellm entry")
 
 
-def plan(path: Path) -> Migration:
+def plan(path: Path, *, copy_overrides: bool = True) -> Migration:
     """Read ``path`` and work out the migrated text. Writes nothing."""
     mtime_ns = path.stat().st_mtime_ns
     old_text = path.read_text()
@@ -204,7 +206,9 @@ def plan(path: Path) -> Migration:
     renamed: list[str] = []
     _rename(doc, "", renamed)
     entries = _litellm_entries(doc)
-    added, kept = _add_overrides(doc, _context_lengths(entries))
+    lengths = _context_lengths(entries)
+    added, kept = _add_overrides(doc, lengths) if copy_overrides else ([], [])
+    dropped = [] if copy_overrides else list(lengths.items())
     removed = _remove_entries(doc, entries)
     new_text = _dump(y, doc) if (renamed or added or removed) else old_text
     _check_result(new_text)
@@ -216,6 +220,7 @@ def plan(path: Path) -> Migration:
         renamed=tuple(renamed),
         overrides_added=tuple(added),
         overrides_kept=tuple(kept),
+        overrides_dropped=tuple(dropped),
         entry_removed=removed,
     )
 
@@ -256,6 +261,7 @@ def summary(migration: Migration) -> str:
     lines += [f"  {p}" for p in migration.renamed]
     lines += [f"model_overrides.{NEW}.{m}.context_window = {n}" for m, n in migration.overrides_added]
     lines += [f"model_overrides.{NEW}.{m}: existing context_window kept" for m in migration.overrides_kept]
+    lines += [f"dropped context_length {m}={n} (the plugin supplies it)" for m, n in migration.overrides_dropped]
     lines.append("custom_providers litellm entry removed" if migration.entry_removed else "no litellm custom_providers")
     return "\n".join(lines)
 
@@ -264,10 +270,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("home", help='"root", a profile name, or a directory')
     parser.add_argument("--apply", action="store_true", help="write the change (default: show the diff only)")
+    parser.add_argument("--no-overrides", action="store_true", help="drop stored context lengths, do not pin them")
     args = parser.parse_args(argv)
     path = home_dir(args.home) / "config.yaml"
     try:
-        migration = plan(path)
+        migration = plan(path, copy_overrides=not args.no_overrides)
         if not migration.changed:
             print(f"[migrate] {path}: already migrated, nothing to do")
             return 0
