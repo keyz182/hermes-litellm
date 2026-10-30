@@ -20,9 +20,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Union
 
-Json = Union[dict[str, "Json"], list["Json"], str, int, float, bool, None]
+Json = dict[str, "Json"] | list["Json"] | str | int | float | bool | None
 
 BASE = os.environ.get("LITELLM_BASE_URL", "https://litellm.example.com").rstrip("/")
 OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "litellm"
@@ -57,10 +56,7 @@ def _env_key(name: str) -> str:
 
 def _scrub(value: Json, secrets: list[str]) -> Json:
     if isinstance(value, dict):
-        return {
-            k: ("<redacted>" if k in SECRET_FIELDS and v else _scrub(v, secrets))
-            for k, v in value.items()
-        }
+        return {k: ("<redacted>" if k in SECRET_FIELDS and v else _scrub(v, secrets)) for k, v in value.items()}
     if isinstance(value, list):
         return [_scrub(v, secrets) for v in value]
     if isinstance(value, str):
@@ -86,9 +82,7 @@ def call(method: str, path: str, key: str, payload: Json = None) -> Result:
     except ValueError:
         body = raw.decode(errors="replace")
     kept = {
-        k.lower(): v
-        for k, v in headers.items()
-        if k.lower() in KEEP_HEADERS or k.lower().startswith("x-ratelimit")
+        k.lower(): v for k, v in headers.items() if k.lower() in KEEP_HEADERS or k.lower().startswith("x-ratelimit")
     }
     return Result(status, kept, body)
 
@@ -105,9 +99,7 @@ def save(name: str, res: Result, secrets: list[str], **meta: str) -> None:
     summary = ""
     if isinstance(err, dict):
         msg = _scrub(str(err.get("message", "")), secrets)
-        summary = (
-            f" type={err.get('type')} code={err.get('code')} msg={str(msg)[:140]!r}"
-        )
+        summary = f" type={err.get('type')} code={err.get('code')} msg={str(msg)[:140]!r}"
     print(f"{name:28} {res.status}{summary}")
 
 

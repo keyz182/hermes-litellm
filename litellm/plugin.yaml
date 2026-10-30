@@ -1,0 +1,9 @@
+name: litellm
+version: 0.1.0
+kind: model-provider
+description: "LiteLLM proxy as a first-class provider: key-scoped model list, context and output limits plus pricing from /model_group/info, key budget for /usage, and LiteLLM-aware error classification."
+author: keyz
+license: MIT
+env:
+  - LITELLM_API_KEY
+  - LITELLM_BASE_URL
