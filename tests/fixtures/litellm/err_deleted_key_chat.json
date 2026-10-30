@@ -1,0 +1,15 @@
+{
+  "body": {
+    "error": {
+      "code": "401",
+      "message": "Authentication Error, Invalid proxy server token passed. Received API Key = sk-<redacted>, Key Hash (Token) =<hash>. Unable to find token in cache or `LiteLLM_VerificationTokenTable`",
+      "param": "key",
+      "type": "token_not_found_in_db"
+    }
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "model": "reason",
+  "status": 401
+}
