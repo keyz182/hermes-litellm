@@ -1,0 +1,68 @@
+{
+  "body": {
+    "info": {
+      "access_group_ids": [],
+      "agent_id": null,
+      "aliases": {},
+      "allowed_cache_controls": [],
+      "allowed_routes": [],
+      "auto_rotate": false,
+      "blocked": null,
+      "budget_duration": null,
+      "budget_fallbacks": {},
+      "budget_id": null,
+      "budget_limits": null,
+      "budget_reset_at": null,
+      "config": {},
+      "created_at": "2026-10-30T14:48:08.690000+00:00",
+      "created_by": "default_user_id",
+      "expires": "2026-10-30T15:48:08.688000+00:00",
+      "jwt_key_mappings": null,
+      "key_alias": "hermes-litellm-probe-1793371688",
+      "key_name": "sk-<redacted>",
+      "key_rotation_at": null,
+      "key_type": "default",
+      "last_active": null,
+      "last_rotation_at": null,
+      "litellm_budget_table": null,
+      "litellm_organization_table": null,
+      "litellm_project_table": null,
+      "max_budget": 0.0,
+      "max_parallel_requests": null,
+      "metadata": {
+        "purpose": "hermes-litellm step-0 probe, delete immediately"
+      },
+      "model_max_budget": {},
+      "model_spend": {},
+      "models": [
+        "reason"
+      ],
+      "object_permission": null,
+      "object_permission_id": null,
+      "organization_id": null,
+      "permissions": {},
+      "policies": [],
+      "project_id": null,
+      "rotation_count": 0,
+      "rotation_interval": null,
+      "router_settings": {},
+      "rpm_limit": null,
+      "settings_updated_at": null,
+      "soft_budget_cooldown": false,
+      "spend": 0.0,
+      "status": "active",
+      "team_id": null,
+      "total_spend": 0.0,
+      "tpd_limit": null,
+      "tpm_limit": null,
+      "updated_at": "2026-10-30T14:48:08.690000+00:00",
+      "updated_by": "default_user_id",
+      "user_id": null
+    },
+    "key": "<redacted>"
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "status": 200
+}

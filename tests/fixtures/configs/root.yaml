@@ -1,0 +1,57 @@
+model:
+  provider: nous
+  default: deepseek/deepseek-v4.1-flash-1017
+fallback_providers:
+- provider: custom:litellm
+  model: reason
+auxiliary:
+  skills_hub:
+    provider: custom:litellm
+    model: reason
+    base_url: https://litellm.test
+  title_generation:
+    provider: custom:litellm
+    model: reason
+    base_url: https://litellm.test
+moa:
+  presets:
+    default:
+      reference_models:
+      - provider: custom:litellm
+        model: reason
+        enabled: true
+      - provider: nous
+        model: deepseek/deepseek-v4.1-flash-1017
+        enabled: true
+      aggregator:
+        provider: nous
+        model: deepseek/deepseek-v4-pro-0813
+  reference_models:
+  - provider: custom:litellm
+    model: reason
+    enabled: true
+custom_providers:
+- name: litellm
+  base_url: https://litellm.test
+  api_mode: chat_completions
+  key_env: LITELLM_API_KEY
+  models:
+    reason:
+      context_length: 196608
+  model: deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017
+- name: other
+  base_url: https://other.test
+  key_env: OTHER_API_KEY
+platforms:
+  # GitHub App webhook (example comment kept by the migration).
+  # Reached via a tunnel.
+  webhook:
+    enabled: true
+    routes:
+      demo:
+        filter:
+          # the bot's own replies cannot wake the card again
+          drop_marker: '<!-- crew -->'
+        prompt: |
+          GitHub event: {event} ({action}) on {repo} PR #{pr_number}
+          Second line.

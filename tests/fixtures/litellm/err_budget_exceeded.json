@@ -1,0 +1,15 @@
+{
+  "body": {
+    "error": {
+      "code": "422",
+      "message": "Budget has been exceeded! Key=hermes-litellm-probe-1793371688 (sk-<redacted>) Current cost: 0.0, Max budget: 0.0",
+      "param": null,
+      "type": "budget_exceeded"
+    }
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "model": "reason",
+  "status": 422
+}

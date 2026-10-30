@@ -1,0 +1,70 @@
+{
+  "body": {
+    "info": {
+      "access_group_ids": [],
+      "agent_id": null,
+      "aliases": {},
+      "allowed_cache_controls": [],
+      "allowed_routes": [],
+      "auto_rotate": false,
+      "blocked": null,
+      "budget_duration": null,
+      "budget_fallbacks": {},
+      "budget_id": null,
+      "budget_limits": null,
+      "budget_reset_at": null,
+      "config": {},
+      "created_at": "2026-10-28T15:27:42.693000+00:00",
+      "created_by": "default_user_id",
+      "expires": null,
+      "jwt_key_mappings": null,
+      "key_alias": "hermes-demo",
+      "key_name": "sk-<redacted>",
+      "key_rotation_at": null,
+      "key_type": "default",
+      "last_active": "2026-10-30T12:10:25.754000+00:00",
+      "last_rotation_at": null,
+      "litellm_budget_table": null,
+      "litellm_organization_table": null,
+      "litellm_project_table": null,
+      "max_budget": null,
+      "max_parallel_requests": null,
+      "metadata": {
+        "owner": "hermes demo profile",
+        "purpose": "example github webhook"
+      },
+      "model_max_budget": {},
+      "model_spend": {},
+      "models": [
+        "reason",
+        "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "object_permission": null,
+      "object_permission_id": null,
+      "organization_id": null,
+      "permissions": {},
+      "policies": [],
+      "project_id": null,
+      "rotation_count": 0,
+      "rotation_interval": null,
+      "router_settings": {},
+      "rpm_limit": null,
+      "settings_updated_at": "2026-10-29T12:43:50.449000+00:00",
+      "soft_budget_cooldown": false,
+      "spend": 0.07847775409999999,
+      "status": "active",
+      "team_id": null,
+      "total_spend": 0.07847775409999999,
+      "tpd_limit": null,
+      "tpm_limit": null,
+      "updated_at": "2026-10-30T12:10:25.752000+00:00",
+      "updated_by": "default_user_id",
+      "user_id": null
+    },
+    "key": "<redacted>"
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "status": 200
+}

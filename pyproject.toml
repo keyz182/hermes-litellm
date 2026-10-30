@@ -1,0 +1,25 @@
+[project]
+name = "hermes-litellm"
+version = "0.1.0"
+description = "hermes-agent plugins: LiteLLM provider profile and Nous usage-window fallback"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.format]
+# Imported from the live plugin; edits there match its existing style by hand.
+exclude = ["litellm-quota/__init__.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["agent", "hermes_cli", "hermes_constants", "providers"]
+known-first-party = ["conftest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+asyncio_default_fixture_loop_scope = "function"  # hermes venv ships pytest-asyncio
