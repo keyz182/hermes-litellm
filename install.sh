@@ -72,6 +72,10 @@ replace_litellm_quota() {
     run mkdir -p "$HERMES_ROOT/backups"
     run mv "$dest" "$park"
     log "parked old litellm-quota: $park"
+    if ((DRY_RUN)); then # the mv above did not run, so link() would still see the real directory
+      log "dry-run: ln -sfn $REPO/litellm-quota $dest"
+      return
+    fi
   fi
   link "$REPO/litellm-quota" "$dest"
 }

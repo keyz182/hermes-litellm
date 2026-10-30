@@ -5,7 +5,7 @@ hermes-agent plugins that make a LiteLLM proxy a first-class model provider:
 - `litellm` provider: correct provider identity, context window and max output tokens from `/model_group/info`, a model list limited to healthy models, spend and budget from `/key/info`, and LiteLLM-aware error classification.
 - `nous-quota-fallback` hook: moves to the configured fallback provider when the Nous daily usage window runs out.
 
-Status: built and tested; canary live on the ghhooks profile. See `docs/PLAN.md`.
+Status: live on hermes-host in all 6 Hermes homes (root, ghhooks, 4 crew). See `docs/PLAN.md`.
 
 ## Install
 
@@ -22,6 +22,18 @@ The plugins run from a checkout on the hermes host (`~/code/hermes-litellm` on h
 - `config.yaml` is backed up before any change, and each home is checked after install.
 
 To update, pull the checkout. The links pick up the new code; restart `hermes-gateway` for long-running processes.
+
+## Check a home and smoke-test
+
+```sh
+hermes-runtime-python scripts/check_home.py crew-worker   # config only: provider, slots, keys, context sizes
+./smoke.sh                                                 # all homes: check_home + hermes -z + forced fallback
+./smoke.sh root ghhooks                                    # some homes
+```
+
+Run `smoke.sh` after every `hermes update`. It makes two small model calls per home. The exit status is the number of failed homes.
+
+`scripts/migrate_config.py HOME [--apply] [--no-overrides]` moved each home from `custom:litellm` to `litellm`. It shows a diff first and backs up `config.yaml`.
 
 ## Run the tests
 
