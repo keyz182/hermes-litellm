@@ -35,9 +35,11 @@ Every backend, from the second model call of a session onwards:
   `pre_api_request` observer records each session's `provider` and `base_url`.
   The quota hook uses that record while the model matches. Before a session's
   first API request (or just after `/model`), it uses the profile's
-  `config.yaml`: the `model` block if the model is the configured default, or
-  a `custom_providers` entry that lists the model. Otherwise it skips the turn.
-  - LiteLLM: provider `custom:litellm` / `litellm`, or the `LITELLM_BASE_URL` host.
+  `config.yaml`: the `model` block if the model is the configured default, then
+  the model's `fallback_providers` entry, then a `custom_providers` entry that
+  lists the model. Otherwise it skips the turn.
+  - LiteLLM: provider `litellm` (the provider plugin) or `custom:litellm`, or the
+    `LITELLM_BASE_URL` host.
   - Nous: provider `nous`, or a `nousresearch.com` host.
 - **LiteLLM**: `pre_llm_call` fetches `/key/info` and `/model_group/info` from
   the proxy.

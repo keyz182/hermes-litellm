@@ -8,6 +8,10 @@ requires-python = ">=3.11"
 line-length = 120
 target-version = "py311"
 
+[tool.ruff.format]
+# Imported from the live plugin; edits there match its existing style by hand.
+exclude = ["litellm-quota/__init__.py"]
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "BLE", "SIM", "RUF"]
 

@@ -28,7 +28,8 @@ Design notes
   ``pre_llm_call`` reads it back while the model still matches. Before the first
   API request of a session (or right after a ``/model`` switch) it falls back to
   the profile's ``config.yaml``: the ``model`` block when the model is the
-  configured default, else a ``custom_providers`` entry that lists the model.
+  configured default, else its ``fallback_providers`` entry, else a
+  ``custom_providers`` entry that lists the model.
   Otherwise the backend is unknown and the turn gets no quota line.
 * **Context fill.** A ``post_api_request`` observer records the provider-reported
   ``prompt_tokens`` and the window (``context_length``) per session. The
@@ -210,7 +211,8 @@ def _context_line(session_id: str, model: str) -> str | None:
 
 def _config_route(model: str) -> tuple[str, str] | None:
     """(provider, base_url) for ``model`` from the profile config: the ``model`` block when it is the
-    default model, else the first ``custom_providers`` entry that lists it."""
+    default model, else the first ``fallback_providers`` entry for it, else the first
+    ``custom_providers`` entry that lists it."""
     from hermes_cli.config import load_config_readonly
 
     if not model:
@@ -219,6 +221,11 @@ def _config_route(model: str) -> tuple[str, str] | None:
     block = config.get("model")
     if isinstance(block, dict) and block.get("default") == model:
         return block.get("provider") or "", block.get("base_url") or ""
+    # A fallback model (e.g. ``{provider: litellm, model: reason}``) needs no custom_providers entry.
+    chain = config.get("fallback_providers")
+    for entry in chain if isinstance(chain, list) else []:
+        if isinstance(entry, dict) and entry.get("model") == model and entry.get("provider"):
+            return str(entry["provider"]), entry.get("base_url") or ""
     for entry in config.get("custom_providers") or []:
         if not isinstance(entry, dict):
             continue
@@ -283,7 +290,7 @@ def _fetch_pricing() -> str | None:
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode())
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - fails open: no pricing line, never a failed turn
         logger.debug("litellm-quota: /model_group/info failed: %s", exc)
         return None
 
@@ -298,7 +305,7 @@ def _fetch_pricing() -> str | None:
         inp = m.get("input_cost_per_token")
         out = m.get("output_cost_per_token")
         if inp is not None and out is not None:
-            parts.append(f"{mg}: ${inp*1e6:.3f} in / ${out*1e6:.3f} out per k")
+            parts.append(f"{mg}: ${inp*1e6:.3f} in / ${out*1e6:.3f} out per 1M tokens")
         else:
             parts.append(f"{mg}: (no pricing)")
 
