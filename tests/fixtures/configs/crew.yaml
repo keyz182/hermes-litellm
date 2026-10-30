@@ -1,0 +1,49 @@
+model:
+  provider: nous
+  default: deepseek/deepseek-v4.1-flash-1017
+fallback_providers:
+- provider: custom:litellm
+  model: reason
+auxiliary:
+  vision:
+    provider: custom:litellm
+    model: reason
+    base_url: https://litellm.test
+  compression:
+    provider: custom:litellm
+    model: reason
+    base_url: https://litellm.test
+moa:
+  presets:
+    default:
+      reference_models:
+      - provider: custom:litellm
+        model: reason
+        enabled: true
+      - provider: custom:litellm
+        model: gemini-flash-latest
+        enabled: true
+      aggregator:
+        provider: custom:litellm
+        model: deepinfra/deepseek-ai/DeepSeek-V4-Pro
+  reference_models:
+  - provider: custom:litellm
+    model: reason
+    enabled: true
+  aggregator:
+    provider: custom:litellm
+    model: deepinfra/deepseek-ai/DeepSeek-V4-Pro
+custom_providers:
+- name: litellm
+  base_url: https://litellm.test
+  api_mode: chat_completions
+  key_env: LITELLM_API_KEY
+  models:
+    coder:
+      context_length: 122880
+    reason:
+      context_length: 196608
+    smart-routed:
+      context_length: 32768
+    complex-routed:
+      context_length: 32768
