@@ -13,15 +13,17 @@ import time
 from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 from urllib.parse import quote
 
-from hermes_sdk.models import AccountUsage, CostBreakdown, UsageCost, UsageWindow, clamp_effort, format_cost_label
 from providers import register_provider
 from providers.base import ProviderProfile
 
 from . import catalog
 from .errors import classify
+
+if TYPE_CHECKING:
+    from hermes_sdk.models import AccountUsage, CostBreakdown, UsageCost, UsageWindow
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +81,8 @@ def _is_home_target(api_key: str | None, base_url: str | None) -> bool:
 def _make_budget_window(
     label: str, spend: float, max_budget: float, reset_at: float | None = None, *, scope: str = "account"
 ) -> UsageWindow:
+    from hermes_sdk.models import UsageWindow
+
     used = 100.0 if max_budget <= 0 else min(100.0, spend / max_budget * 100.0)
     win_scope = "model" if scope == "model" else "account"
     return UsageWindow(
@@ -296,6 +300,8 @@ class LiteLLMProfile(ProviderProfile):
                 group is not None and (group.supports_reasoning or "reasoning_effort" in group.supported_openai_params)
             )
             if model_supports and isinstance(effort, str) and effort and effort.lower() != "none":
+                from hermes_sdk.models import clamp_effort
+
                 clamped = clamp_effort(effort, supported)
                 if clamped:
                     return {}, {"reasoning_effort": clamped}
@@ -316,6 +322,8 @@ class LiteLLMProfile(ProviderProfile):
         return None
 
     def get_usage_cost(self, model: str, usage: _UsageLike) -> UsageCost | None:
+        from hermes_sdk.models import format_cost_label
+
         group = catalog.lookup(model)
         if group is None or group.input_cost_per_token is None or group.output_cost_per_token is None:
             return None
@@ -361,6 +369,8 @@ class LiteLLMProfile(ProviderProfile):
         return result
 
     def fetch_account_usage(self, *, base_url: str | None = None, api_key: str | None = None) -> AccountUsage | None:
+        from hermes_sdk.models import AccountUsage
+
         key = api_key or catalog.env_value("LITELLM_API_KEY")
         now = time.time()
         if not key:
