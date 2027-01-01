@@ -1,0 +1,131 @@
+{
+  "body": {
+    "data": [
+      {
+        "litellm_params": {
+          "allow_client_keepalive_override": false,
+          "input_cost_per_token": 1.23e-08,
+          "merge_reasoning_content_in_choices": false,
+          "model": "openai/qwen4-35b-a3b-iq4r",
+          "output_cost_per_token": 1.08e-07,
+          "thinking_budget": 6144,
+          "timeout": 1800.0,
+          "use_in_pass_through": false,
+          "use_litellm_proxy": false,
+          "use_xai_oauth": false
+        },
+        "model_info": {
+          "db_model": false,
+          "direct_access": false,
+          "id": "<hash>",
+          "input_cost_per_token": 1.23e-08,
+          "key": "<redacted>",
+          "litellm_provider": "openai",
+          "max_input_tokens": 229376,
+          "max_output_tokens": 32768,
+          "max_tokens": 262144,
+          "member_auto_router": false,
+          "output_cost_per_token": 1.08e-07,
+          "pricing_overrides": [
+            "input_cost_per_token",
+            "output_cost_per_token"
+          ],
+          "supported_openai_params": [
+            "frequency_penalty",
+            "logit_bias",
+            "logprobs",
+            "top_logprobs",
+            "max_tokens",
+            "max_completion_tokens",
+            "modalities",
+            "prediction",
+            "n",
+            "presence_penalty",
+            "seed",
+            "stop",
+            "stream",
+            "stream_options",
+            "temperature",
+            "top_p",
+            "tools",
+            "tool_choice",
+            "function_call",
+            "functions",
+            "max_retries",
+            "extra_headers",
+            "parallel_tool_calls",
+            "audio",
+            "web_search_options",
+            "service_tier",
+            "safety_identifier",
+            "prompt_cache_key",
+            "prompt_cache_retention",
+            "store",
+            "response_format",
+            "reasoning_effort"
+          ],
+          "supports_function_calling": true
+        },
+        "model_name": "reason"
+      },
+      {
+        "litellm_params": {
+          "allow_client_keepalive_override": false,
+          "custom_llm_provider": "deepinfra",
+          "litellm_credential_name": "DeepInfra",
+          "merge_reasoning_content_in_choices": false,
+          "model": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "use_in_pass_through": false,
+          "use_litellm_proxy": false,
+          "use_xai_oauth": false
+        },
+        "model_info": {
+          "blocked": false,
+          "cache_read_input_token_cost": 4.2e-09,
+          "db_model": true,
+          "direct_access": false,
+          "id": "<uuid>",
+          "input_cost_per_token": 1.4e-07,
+          "key": "<redacted>",
+          "litellm_provider": "deepinfra",
+          "max_input_tokens": 1048576,
+          "max_output_tokens": 131072,
+          "max_tokens": 131072,
+          "member_auto_router": false,
+          "mode": "chat",
+          "output_cost_per_token": 4.2e-07,
+          "pricing_overrides": [],
+          "supported_openai_params": [
+            "stream",
+            "frequency_penalty",
+            "function_call",
+            "functions",
+            "logit_bias",
+            "max_tokens",
+            "max_completion_tokens",
+            "n",
+            "presence_penalty",
+            "stop",
+            "temperature",
+            "top_p",
+            "response_format",
+            "tools",
+            "tool_choice",
+            "reasoning_effort"
+          ],
+          "supports_function_calling": true,
+          "supports_prompt_caching": true,
+          "supports_reasoning": true,
+          "supports_response_schema": true,
+          "supports_tool_choice": true,
+          "supports_vision": true
+        },
+        "model_name": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      }
+    ]
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "status": 200
+}

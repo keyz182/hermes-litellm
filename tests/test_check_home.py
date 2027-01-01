@@ -55,12 +55,12 @@ def home(plugin: Plugin) -> Path:
     return Path(os.environ["HERMES_HOME"])
 
 
-def _check(home: Path, config: str) -> list[object]:
+def _check(home: Path, config: str) -> list[ch.Finding]:
     (home / "config.yaml").write_text(config)
     return ch.check(home)
 
 
-def _failures(findings: list[object]) -> list[str]:
+def _failures(findings: list[ch.Finding]) -> list[str]:
     return [f.message for f in findings if not f.ok]
 
 
@@ -74,6 +74,28 @@ def test_migrated_home_passes(home: Path) -> None:
     assert "context reason: 196608" in messages
     assert f"context {FLASH}: 1048576" in messages
     assert not any("key-a" in m for m in messages), "key value leaked into output"
+
+
+def test_comment_mentioning_custom_litellm_passes(home: Path) -> None:
+    findings = _check(home, "# previously custom:litellm\n" + MIGRATED)
+    assert _failures(findings) == []
+
+
+def test_empty_model_slot_does_not_fail_context_check(home: Path) -> None:
+    config = MIGRATED + "auxiliary:\n  helper:\n    provider: litellm\n"
+    assert _failures(_check(home, config)) == []
+
+
+def test_nous_quota_fallback_without_on_usage_window_fails(home: Path) -> None:
+    config = MIGRATED + "plugins:\n  enabled:\n  - nous-quota-fallback\n"
+    failures = _failures(_check(home, config))
+    assert len(failures) == 1
+    assert "on_usage_window" in failures[0]
+
+
+def test_nous_quota_fallback_with_on_usage_window_passes(home: Path) -> None:
+    config = MIGRATED + "plugins:\n  enabled:\n  - nous-quota-fallback\nfallback:\n  on_usage_window: true\n"
+    assert _failures(_check(home, config)) == []
 
 
 def test_pinned_context_is_reported(home: Path) -> None:

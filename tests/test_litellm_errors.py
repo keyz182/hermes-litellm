@@ -34,9 +34,13 @@ def _from_fixture(name: str) -> tuple[int, dict[str, Json]]:
 
 
 def _synthetic(
-    status: int, message: str, etype: str | None = None, code: str | None = None
+    status: int,
+    message: str,
+    etype: str | None = None,
+    code: str | None = None,
+    **extra: Json,
 ) -> tuple[int, dict[str, Json]]:
-    return status, {"message": message, "type": etype, "param": None, "code": code or str(status)}
+    return status, {"message": message, "type": etype, "param": None, "code": code or str(status), **extra}
 
 
 CASES: list[tuple[str, tuple[int, dict[str, Json]], FailoverReason, dict[str, bool]]] = [
@@ -71,6 +75,18 @@ CASES: list[tuple[str, tuple[int, dict[str, Json]], FailoverReason, dict[str, bo
         {"should_fallback": True},
     ),
     (
+        "provider budget precedes key billing",
+        _synthetic(429, "No deployments available - crossed budget for provider", "budget_exceeded"),
+        FailoverReason.upstream_rate_limit,
+        {"should_fallback": True},
+    ),
+    (
+        "anthropic-wire litellm_error_type",
+        _synthetic(422, "over limit", "invalid_request_error", litellm_error_type="budget_exceeded"),
+        FailoverReason.billing,
+        {"should_fallback": True, "retryable": False},
+    ),
+    (
         "dead alias",
         _synthetic(400, "There are no healthy deployments for this model. Received Model Group=agent"),
         FailoverReason.model_not_found,
@@ -97,8 +113,14 @@ CASES: list[tuple[str, tuple[int, dict[str, Json]], FailoverReason, dict[str, bo
         {"should_fallback": True, "retryable": True},
     ),
     (
-        "all in cooldown",
+        "all in cooldown 429",
         _synthetic(429, "No deployments available for selected model, Try again in 5 seconds"),
+        FailoverReason.upstream_rate_limit,
+        {"should_fallback": True},
+    ),
+    (
+        "all in cooldown 503",
+        _synthetic(503, "No deployments available for selected model, Try again in 5 seconds"),
         FailoverReason.upstream_rate_limit,
         {"should_fallback": True},
     ),
@@ -111,6 +133,30 @@ CASES: list[tuple[str, tuple[int, dict[str, Json]], FailoverReason, dict[str, bo
         ),
         FailoverReason.context_overflow,
         {"should_compress": True},
+    ),
+    (
+        "guardrail blocked",
+        _synthetic(400, "Violated guardrail policy: pii_block", etype="guardrail_error"),
+        FailoverReason.guardrail_blocked,
+        {"should_fallback": True, "retryable": False},
+    ),
+    (
+        "content policy blocked",
+        _synthetic(400, "litellm.ContentPolicyViolationError: blocked", code="content_policy_violation"),
+        FailoverReason.content_policy_blocked,
+        {"should_fallback": True, "retryable": False},
+    ),
+    (
+        "blocked key 403",
+        _synthetic(403, "Authentication Error: this key is blocked"),
+        FailoverReason.auth_permanent,
+        {"should_fallback": True, "retryable": False},
+    ),
+    (
+        "auth provider unavailable 503",
+        _synthetic(503, "Auth provider unavailable", etype="auth_provider_unavailable"),
+        FailoverReason.server_error,
+        {"retryable": True},
     ),
     (
         "upstream 5xx",
@@ -147,10 +193,36 @@ def test_mapping_through_profile_verdict(
     assert PROFILE_LOG in caplog.text, f"{label}: decided by the built-in pipeline, not the profile"
 
 
-def test_budget_scope_rides_in_error_context(plugin: Plugin) -> None:
+@pytest.mark.parametrize(
+    ("message", "expected_scope"),
+    [
+        ("ExceededBudget: Organization=acme over budget", "organization"),
+        ("ExceededBudget: Org=acme over budget", "organization"),
+        ("ExceededBudget: Project=p1 over budget", "project"),
+        ("ExceededBudget: End_user=u9 over budget", "end_user"),
+        ("ExceededBudget: Tag=batch over budget", "tag"),
+        ("ExceededBudget: Team=t1 over budget", "team"),
+        ("ExceededBudget: User=u1 over budget", "user"),
+    ],
+)
+def test_budget_scopes_ride_in_error_context(plugin: Plugin, message: str, expected_scope: str) -> None:
+    status, error = _synthetic(422, message, etype="budget_exceeded")
+    verdict = classify_api_error(_api_error(status, error, wrapped=False), provider="litellm", model="reason")
+    assert verdict.error_context.get("litellm_budget") == expected_scope
+
+
+def test_budget_scope_key_from_live_fixture(plugin: Plugin) -> None:
     status, error = _from_fixture("err_budget_exceeded")
     verdict = classify_api_error(_api_error(status, error, wrapped=False), provider="litellm", model="reason")
     assert verdict.error_context.get("litellm_budget") == "key"
+
+
+@pytest.mark.parametrize("marker", ["ProxyException", "ReadTimeoutException"])
+def test_non_upstream_exceptions_are_declined(plugin: Plugin, caplog: pytest.LogCaptureFixture, marker: str) -> None:
+    status, error = _synthetic(500, f"litellm.InternalServerError: {marker} - internal error")
+    with caplog.at_level(logging.INFO, logger="agent.error_classifier"):
+        classify_api_error(_api_error(status, error, wrapped=False), provider="litellm", model="reason")
+    assert PROFILE_LOG not in caplog.text
 
 
 def test_bad_key_is_left_to_the_built_in_pipeline(plugin: Plugin, caplog: pytest.LogCaptureFixture) -> None:

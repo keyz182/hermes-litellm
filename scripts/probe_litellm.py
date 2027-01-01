@@ -2,9 +2,9 @@
 """Live probe of the LiteLLM proxy (PLAN step 0).
 
 Reads keys from the environment only and never prints them:
-  PROBE_VKEY    a profile virtual key (read-only probes + induced errors)
-  PROBE_MASTER  the proxy master key (creates and deletes ONE throwaway $0 key)
-  LITELLM_BASE_URL (default https://litellm.example.com)
+  PROBE_VKEY        a profile virtual key (read-only probes + induced errors)
+  PROBE_MASTER      the proxy master key (creates and deletes ONE throwaway $0 key)
+  LITELLM_BASE_URL  proxy URL (default http://localhost:4000; trailing /v1 is stripped)
 
 Writes sanitised JSON fixtures to tests/fixtures/litellm/ and prints a short summary.
 """
@@ -23,7 +23,8 @@ from pathlib import Path
 
 Json = dict[str, "Json"] | list["Json"] | str | int | float | bool | None
 
-BASE = os.environ.get("LITELLM_BASE_URL", "https://litellm.example.com").rstrip("/")
+_raw_base = os.environ.get("LITELLM_BASE_URL", "http://localhost:4000").rstrip("/")
+BASE = _raw_base[: -len("/v1")] if _raw_base.endswith("/v1") else _raw_base
 OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "litellm"
 KEEP_HEADERS = (
     "retry-after",
@@ -124,6 +125,11 @@ def model_ids(res: Result) -> list[str]:
 def probe_vkey(vkey: str, secrets: list[str]) -> list[str]:
     groups = call("GET", "/model_group/info", vkey)
     save("model_group_info", groups, secrets)
+    model_info = call("GET", "/model/info", vkey)
+    if model_info.status == 200:
+        save("model_info", model_info, secrets)
+    else:
+        print(f"{'model_info':28} {model_info.status} (skipped)")
     save("key_info", call("GET", "/key/info", vkey), secrets)
     models = call("GET", "/v1/models", vkey)
     save("models", models, secrets)
@@ -147,6 +153,9 @@ def probe_vkey(vkey: str, secrets: list[str]) -> list[str]:
 
 
 def probe_throwaway(master: str, groups: list[str], secrets: list[str]) -> None:
+    if not groups:
+        print("no model groups returned; skipping throwaway key probe")
+        return
     alias = f"hermes-litellm-probe-{int(time.time())}"
     allowed = "reason" if "reason" in groups else groups[0]
     other = next((g for g in groups if g != allowed), BOGUS_MODEL)
