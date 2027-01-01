@@ -1,7 +1,5 @@
 # hermes-litellm
 
-Personal homelab project. Not Employer work: no Jira ticket, no work ticket keys in commits.
-
 Two hermes-agent plugins that make a LiteLLM proxy a first-class provider (Hermes v1.1+):
 
 | Part | Kind | Installed into |
@@ -11,19 +9,15 @@ Two hermes-agent plugins that make a LiteLLM proxy a first-class provider (Herme
 
 > `nous-quota-fallback/` was retired in favour of Hermes v1.1's native `fallback.on_usage_window: true` (`agent/turn_recovery.py`).
 
-Historical design & review records live in `docs/PLAN.md`, `docs/research/`, and `docs/review/adversarial-review-ledger.md`.
-
 ## Environment
 
-- Target host: `hermes-host`. Run remote commands only via `ssh hermes-host '<cmd>'` (never bare `ssh`, never `BatchMode`).
-- hermes source: `hermes-host:/home/user/.hermes/hermes-agent` (Hermes v1.1.x canary). Has unrelated local edits: never touch them.
-- IGNORE `hermes-host:/home/user/hermes-agent` — unrelated third-party repo.
-- `hermes-gateway` runs as a systemd **user** unit on hermes-host.
-- Plugin tests: run with the hermes repo venv on hermes-host, using the `HERMES_HOME` + `_clear_provider_caches` pattern.
+- Plugin tests import `hermes-agent`, so run them with the `hermes-agent` venv (`PYTHONPATH=<hermes-agent> <hermes-agent>/venv/bin/python -m pytest`).
+- `hermes-gateway` runs as a systemd **user** unit on the Hermes host.
+- Use the `HERMES_HOME` + `_clear_provider_caches` pattern for isolated provider tests.
 
 ## Rules for this repo
 
-- Never print key values. Source `.env` inside the remote command; print only non-secret fields.
+- Never print key values. Source `.env` inside remote commands; print only non-secret fields.
 - Back up every config before editing: `config.yaml.bak-litellm-provider-YYYYMMDD`.
 - Config changes go canary first, then the other homes. Verify each home with `hermes -z` plus a forced fallback.
 - Python: Pydantic/TypedDict/dataclass, no `typing.Any`; `ruff check` and `ruff format` clean; pytest mocks only the HTTP boundary.
